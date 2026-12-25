@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Slinger Viewer</string>
+    <string name="settings_title">サーバー設定</string>
+    <string name="label_host">自宅のIP</string>
+    <string name="label_away_host">外出先のIP(Tailscale)</string>
+    <string name="label_port">ポート</string>
+    <string name="label_stream_path">映像のパス</string>
+    <string name="save">保存</string>
+    <string name="not_configured">映像を押して「⋮」→「サーバー設定」で、SlingerサーバーのIPを入力してください</string>
+    <string name="dialog_channel_title">局の登録</string>
+    <string name="hint_name">局名(例: フジテレビONE)</string>
+    <string name="hint_digits">番号(例: 307)</string>
+    <string name="ok">OK</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="edit">編集</string>
+</resources>

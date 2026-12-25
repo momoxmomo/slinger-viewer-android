@@ -1,0 +1,7 @@
+<resources>
+    <!-- 下のタブの選択中の印。映像とパネルを広く取るため低めにする -->
+    <style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:height">28dp</item>
+        <item name="android:width">56dp</item>
+    </style>
+</resources>

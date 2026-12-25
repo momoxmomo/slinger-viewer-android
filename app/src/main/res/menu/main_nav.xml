@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_channels" android:icon="@drawable/ic_channels" android:title="チャンネル" />
+    <item android:id="@+id/nav_remote" android:icon="@drawable/ic_remote" android:title="リモコン" />
+    <item android:id="@+id/nav_rec" android:icon="@drawable/ic_rec" android:title="録画" />
+</menu>

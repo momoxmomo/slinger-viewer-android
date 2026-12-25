@@ -1,0 +1,26 @@
+<resources>
+    <style name="Theme.SlingerViewer" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#1F5FA8</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#D6E5F7</item>
+        <item name="colorOnPrimaryContainer">#0E2F55</item>
+        <item name="colorSecondary">#4A5563</item>
+        <item name="colorSecondaryContainer">#D6E5F7</item>
+        <item name="colorOnSecondaryContainer">#0E2F55</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#1A1C1F</item>
+        <item name="colorSurfaceVariant">#EDEFF2</item>
+        <item name="colorOnSurfaceVariant">#555B63</item>
+        <item name="colorSurfaceContainer">#F3F5F7</item>
+        <item name="colorSurfaceContainerLow">#FFFFFF</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorOutline">#B9BFC7</item>
+        <item name="colorOutlineVariant">#DDE1E6</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+    <color name="window">#FFFFFF</color>
+</resources>
