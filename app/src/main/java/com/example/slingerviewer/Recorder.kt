@@ -4,6 +4,8 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -17,9 +19,12 @@ import java.util.TimeZone
  * 形式は公開プロジェクト hiroaki0923/bdzbridge(MIT)の文書と、BDZ-EW510 での確認による。
  * どれもネットワーク処理なので、メインスレッドでは呼ばない。失敗したら例外(文はそのまま画面に出せる)。
  */
-class Recorder(private val prefs: ServerPrefs) {
+class Recorder(private val prefs: ServerPrefs, private val waking: () -> Unit = {}) {
 
-    class Failure(val code: Int, message: String) : Exception(message)
+    open class Failure(val code: Int, message: String) : Exception(message)
+
+    /** 受け口を閉じて眠っている(操作はまだ届いていないので、送り直してよい) */
+    private class Asleep(message: String) : Failure(0, message)
 
     /** 予約。repeat と mode は REPEATS / MODES の値 */
     data class Reservation(
@@ -155,7 +160,35 @@ class Recorder(private val prefs: ServerPrefs) {
         return unescape(http(service.path, body, "\"${service.type}#$action\"").substringAfter("<Result>", "").substringBefore("</Result>"))
     }
 
+    /** 電源を切ってしばらくたつと、レコーダーは受け口を閉じて眠る。そのときは起こしてから送り直す */
     private fun http(path: String, body: String?, action: String): String {
+        val answer = try { request(path, body, action) } catch (e: Asleep) {
+            val mac = prefs.recorderMac
+            if (mac.isEmpty()) throw e
+            waking()
+            val host = prefs.recorderHost
+            if (!wake(host.substringBefore(':'), host.substringAfter(':', "").toIntOrNull() ?: PORT, mac))
+                throw Failure(0, "レコーダーを起こせませんでした。本体かリモコンで電源を入れてください")
+            request(path, body, action)
+        }
+        if (!learned) {
+            learned = true
+            try { learnMac() } catch (_: Failure) {}
+        }
+        return answer
+    }
+
+    @Volatile private var learned = false
+
+    /** 起こす合図に使うMAC(有線と無線)を覚えておく */
+    private fun learnMac() {
+        val x = call(CONTROL, "X_GetPrivateIp")
+        val macs = listOf("macAddress", "wirelessMacAddress").map { text(x, it) }
+            .filter { MAC.matches(it) && it != "00:00:00:00:00:00" }.joinToString(",")
+        if (macs.isNotEmpty() && macs != prefs.recorderMac) prefs.recorderMac = macs
+    }
+
+    private fun request(path: String, body: String?, action: String): String {
         if (prefs.recorderHost.isBlank()) throw Failure(0, "レコーダーのIPが未設定です(サーバー設定)")
         val host = prefs.recorderHost.substringBefore(':')
         val port = prefs.recorderHost.substringAfter(':', "").toIntOrNull() ?: PORT
@@ -186,6 +219,8 @@ class Recorder(private val prefs: ServerPrefs) {
         } catch (_: SocketTimeoutException) {
             throw Failure(0, "レコーダーから応答がありません")
         } catch (e: java.io.IOException) {
+            if (e is java.net.ConnectException && refused(host, port))
+                throw Asleep("レコーダーが眠っています。本体かリモコンで電源を入れてください")
             throw Failure(0, "レコーダーにつながりません: ${e.message ?: e.javaClass.simpleName}")
         }
     }
@@ -275,6 +310,41 @@ class Recorder(private val prefs: ServerPrefs) {
         private fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
         private fun unescape(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
             .replace("&apos;", "'").replace("&#39;", "'").replace("&amp;", "&")
+
+        private val MAC = Regex("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")
+
+        /** 起こす合図(Wake on LAN)の中身 */
+        private fun magic(mac: String): ByteArray {
+            val m = mac.split(":").map { it.toInt(16).toByte() }.toByteArray()
+            return ByteArray(102) { if (it < 6) 0xFF.toByte() else m[it % 6] }
+        }
+
+        /** 相手はいるのに受け口が閉じているか(HttpURLConnection の例外からは、回線が無いときと見分けられない) */
+        private fun refused(ip: String, port: Int): Boolean = try {
+            Socket().use { it.connect(InetSocketAddress(ip, port), 2000) }
+            false
+        } catch (e: java.io.IOException) { e.message?.contains("ECONNREFUSED") == true }
+
+        /** 家のLANに起こす合図を送り、受け口が開くまで待つ。macs は「,」区切り(有線と無線) */
+        private fun wake(ip: String, port: Int, macs: String, seconds: Int = 45): Boolean {
+            val start = System.nanoTime()
+            while (true) {
+                val passed = (System.nanoTime() - start) / 1_000_000_000
+                if (passed >= seconds) return false
+                if (passed < 10) try {
+                    DatagramSocket().use { s ->
+                        s.broadcast = true
+                        val to = InetAddress.getByName(ip.substringBeforeLast('.') + ".255")
+                        for (mac in macs.split(",")) magic(mac).let { s.send(DatagramPacket(it, it.size, to, 9)) }
+                    }
+                } catch (_: java.io.IOException) {}
+                try {
+                    Socket().use { it.connect(InetSocketAddress(ip, port), 2000) }
+                    return true
+                } catch (_: java.io.IOException) {}
+                Thread.sleep(1000)
+            }
+        }
 
         /** 家のLANからレコーダーを探す。見つかれば IP、無ければ null */
         fun find(): String? = DatagramSocket().use { s ->

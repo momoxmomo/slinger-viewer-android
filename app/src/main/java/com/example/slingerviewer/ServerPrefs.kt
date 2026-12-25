@@ -63,6 +63,11 @@ class ServerPrefs(context: Context) {
         get() = prefs.getString("recorder_host", "") ?: ""
         set(value) = prefs.edit().putString("recorder_host", value).apply()
 
+    /** 眠ったレコーダーを起こすのに使う。つながったときに自動で覚える */
+    var recorderMac: String
+        get() = prefs.getString("recorder_mac", "") ?: ""
+        set(value) = prefs.edit().putString("recorder_mac", value).apply()
+
     /** バッファ(ms。小さいほど低遅延)。PC版と同じ設定 */
     var cachingMs: Int
         get() = prefs.getInt("caching_ms", 500)

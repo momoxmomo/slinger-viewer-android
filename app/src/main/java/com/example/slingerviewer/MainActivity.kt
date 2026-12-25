@@ -225,7 +225,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------- レコーダーの操作
-    private val recorder by lazy { Recorder(prefs) }
+    private val recorder by lazy { Recorder(prefs) { runOnUiThread { toast("レコーダーを起こしています…(15秒ほど)") } } }
 
     /** レコーダーへの操作を裏で行う。電源が切れていたら、入れるか尋ねてからやり直す */
     private fun operate(job: () -> String?) {

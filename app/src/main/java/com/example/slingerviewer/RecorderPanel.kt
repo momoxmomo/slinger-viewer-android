@@ -37,7 +37,7 @@ class RecorderPanel(
     /** 同じシリーズの録画をまとめた行。押すと開く */
     private class Group(val key: String, val title: String, val items: List<Recorder.Recording>)
 
-    private val recorder = Recorder(prefs)
+    private val recorder = Recorder(prefs) { activity.runOnUiThread { toast("レコーダーを起こしています…(15秒ほど)") } }
     private val ui = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
     private val saved = activity.getSharedPreferences("slinger_ui", Context.MODE_PRIVATE)

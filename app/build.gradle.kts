@@ -10,8 +10,8 @@ android {
         applicationId = "com.example.slingerviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 14
-        versionName = "3.2"
+        versionCode = 15
+        versionName = "3.3"
         // -ParmOnly を付けると、スマホ・タブレット用の部品だけにして小さくする
         if (project.hasProperty("armOnly")) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
