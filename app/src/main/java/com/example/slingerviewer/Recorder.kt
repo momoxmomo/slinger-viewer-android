@@ -105,7 +105,14 @@ class Recorder(private val prefs: ServerPrefs, private val waking: () -> Unit = 
     }
 
     // ---------------------------------------------------------------- 操作
-    fun isOn(): Boolean = text(call(CONTROL, "X_GetPlayStatus"), "powerstatus") == "PowerOn"
+    fun isOn(): Boolean = (text(call(CONTROL, "X_GetPlayStatus"), "powerstatus") == "PowerOn")
+        .also { onAt = if (it) System.nanoTime() else null }
+
+    /** オンと確かめた時刻 */
+    @Volatile private var onAt: Long? = null
+
+    /** 10秒以内にオンと確かめていれば、調べ直さない(キーの続け押しを速くする) */
+    fun surelyOn(): Boolean = onAt?.let { System.nanoTime() - it < 10_000_000_000L } == true || isOn()
 
     /** 電源が切れていれば入れて、入るまで待つ */
     fun powerOn() {
@@ -125,7 +132,10 @@ class Recorder(private val prefs: ServerPrefs, private val waking: () -> Unit = 
         listOf(HDD, USB).any { d -> recordings(d).any { it.recording } }
 
     /** 電源を切る(待機にする) */
-    fun powerOff() = press("POWER")
+    fun powerOff() {
+        onAt = null
+        press("POWER")
+    }
 
     /** 番号を打たずに直接選局する。本当に切り替わったら true */
     fun tune(type: Int, service: Int): Boolean {

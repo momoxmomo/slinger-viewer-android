@@ -173,6 +173,7 @@ object PlayerHolder {
 
     private const val CHECK_MS = 2000L
     private const val STALL_MS = 10_000L
+    private const val FIRST_STALL_MS = 25_000L
     private const val HEALTHY_MS = 30_000L
     /** つなぎ直す前の待ち時間。前の接続がサーバー側で切れるのを待つ(Slingboxは同時に1本だけ) */
     private val RETRY_DELAYS_MS = longArrayOf(3000L, 5000L, 10_000L, 15_000L, 20_000L)
@@ -189,7 +190,8 @@ object PlayerHolder {
                 if (attempts > 0 && firstPlayMs >= 0 && now - healthySinceMs >= HEALTHY_MS) attempts = 0
             } else {
                 if (now - lastDataAtMs >= CHECK_MS * 2) healthySinceMs = 0L
-                if (everPlayed && now - lastDataAtMs >= STALL_MS) {
+                // つなぎ始めは映像が来るまで時間がかかるので、長めに待つ
+                if (now - lastDataAtMs >= if (everPlayed) STALL_MS else FIRST_STALL_MS) {
                     reconnect("受信が${(now - lastDataAtMs) / 1000}秒止まった")
                     return
                 }

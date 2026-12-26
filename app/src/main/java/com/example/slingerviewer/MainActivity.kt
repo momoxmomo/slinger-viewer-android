@@ -231,7 +231,7 @@ class MainActivity : AppCompatActivity() {
     private fun operate(job: () -> String?) {
         io.execute {
             val result = try {
-                if (recorder.isOn()) job()
+                if (recorder.surelyOn()) job()
                 else {
                     runOnUiThread { askPowerOn(job) }
                     null
